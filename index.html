@@ -2278,35 +2278,52 @@ async function loadVision() {
 }
 
 /* 手部模型约 10MB，不再阻塞首屏：点“开启体感”时才下载，边下边显示进度。
-   下载失败就回落到 Google CDN 的官方模型。 */
+   优先走 jsDelivr 的 GitHub 镜像（国内也能跑满带宽），失败回落到本站 hand_model.js，
+   再失败才用 Google 官方模型地址。 */
+const HAND_MODEL_SRC = [
+  'https://cdn.jsdelivr.net/gh/WendyGreat/starlore@main/hand_model.js',
+  'https://fastly.jsdelivr.net/gh/WendyGreat/starlore@main/hand_model.js',
+  'hand_model.js'
+];
 function loadHandModel() {
   if (window.__HAND_MODEL_B64) return Promise.resolve(true);
   if (window.__handModelP) return window.__handModelP;
-  const fallbackScript = (resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'hand_model.js';
-    s.onload = () => window.__HAND_MODEL_B64 ? resolve(true) : reject(new Error('HAND_MODEL_EMPTY'));
-    s.onerror = () => reject(new Error('HAND_MODEL_LOAD_FAIL'));
-    document.head.appendChild(s);
-  };
-  window.__handModelP = new Promise((resolve, reject) => {
+  const setText = (txt) => { try { UI.loadText.textContent = txt; } catch (e) {} };
+  const viaXhr = (src) => new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('GET', 'hand_model.js', true);
+    xhr.open('GET', src, true);
+    xhr.timeout = 240000;
     xhr.onprogress = (ev) => {
-      if (!ev.lengthComputable) return;
-      const pct = Math.min(99, Math.round(ev.loaded / ev.total * 100));
-      try { UI.loadText.textContent = tr('正在载入手部模型…') + pct + '%'; } catch (e) {}
+      const mb = ev.loaded / 1048576;
+      const tail = (ev.lengthComputable && ev.total)
+        ? Math.min(99, Math.round(ev.loaded / ev.total * 100)) + '%'
+        : mb.toFixed(1) + 'MB';
+      setText(tr('正在载入手部模型…') + tail);
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
         try { (0, eval)(xhr.responseText); } catch (e) {}
         if (window.__HAND_MODEL_B64) { resolve(true); return; }
       }
-      fallbackScript(resolve, reject);
+      reject(new Error('MODEL_SRC_FAIL'));
     };
-    xhr.onerror = () => fallbackScript(resolve, reject);
+    xhr.onerror = () => reject(new Error('MODEL_SRC_ERR'));
+    xhr.ontimeout = () => reject(new Error('MODEL_SRC_TIMEOUT'));
     xhr.send();
   });
+  window.__handModelP = (async () => {
+    for (let i = 0; i < HAND_MODEL_SRC.length; i++) {
+      if (i === 2) setText(tr('正在载入手部模型…'));
+      try { await viaXhr(HAND_MODEL_SRC[i]); return true; } catch (e) {}
+    }
+    return await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'hand_model.js';
+      s.onload = () => window.__HAND_MODEL_B64 ? resolve(true) : reject(new Error('HAND_MODEL_EMPTY'));
+      s.onerror = () => reject(new Error('HAND_MODEL_LOAD_FAIL'));
+      document.head.appendChild(s);
+    });
+  })();
   return window.__handModelP;
 }
 
