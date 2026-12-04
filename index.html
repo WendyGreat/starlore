@@ -473,7 +473,6 @@
 }
 </script>
 
-<script src="hand_model.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2278,10 +2277,44 @@ async function loadVision() {
   throw lastErr || new Error('wasm 加载失败');
 }
 
+/* 手部模型约 10MB，不再阻塞首屏：点“开启体感”时才下载，边下边显示进度。
+   下载失败就回落到 Google CDN 的官方模型。 */
+function loadHandModel() {
+  if (window.__HAND_MODEL_B64) return Promise.resolve(true);
+  if (window.__handModelP) return window.__handModelP;
+  const fallbackScript = (resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'hand_model.js';
+    s.onload = () => window.__HAND_MODEL_B64 ? resolve(true) : reject(new Error('HAND_MODEL_EMPTY'));
+    s.onerror = () => reject(new Error('HAND_MODEL_LOAD_FAIL'));
+    document.head.appendChild(s);
+  };
+  window.__handModelP = new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', 'hand_model.js', true);
+    xhr.onprogress = (ev) => {
+      if (!ev.lengthComputable) return;
+      const pct = Math.min(99, Math.round(ev.loaded / ev.total * 100));
+      try { UI.loadText.textContent = tr('正在载入手部模型…') + pct + '%'; } catch (e) {}
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+        try { (0, eval)(xhr.responseText); } catch (e) {}
+        if (window.__HAND_MODEL_B64) { resolve(true); return; }
+      }
+      fallbackScript(resolve, reject);
+    };
+    xhr.onerror = () => fallbackScript(resolve, reject);
+    xhr.send();
+  });
+  return window.__handModelP;
+}
+
 async function ensureHand() {
   if (handReady) return true;
   if (handLoading) return handLoading;
   handLoading = (async () => {
+    await loadHandModel().catch(() => {});
     const vision = await loadVision();
     const buf = window.__HAND_MODEL_B64 ? b64ToBytes(window.__HAND_MODEL_B64) : null;
     const base = buf
