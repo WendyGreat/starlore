@@ -18,6 +18,13 @@
   <a href="https://abc123.ct.ws/starlore/">Mirror</a>
   &nbsp;·&nbsp;
   <a href="https://wendy.is-great.net/?p=24">Dev log (EN)</a>
+  &nbsp;·&nbsp;
+  <a href="https://wendy.is-great.net/?p=21">开发日志（中文）</a>
+</p>
+
+<p align="center">
+  <sub>Same build on every mirror — pick whichever loads fastest where you are:<br>
+  GitHub Pages · itch.io · InfinityFree mirror</sub>
 </p>
 
 <p align="center">
