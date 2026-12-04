@@ -13,9 +13,11 @@
 <p align="center">
   <a href="https://wendygreat.github.io/starlore/"><b>▶ Play in your browser</b></a>
   &nbsp;·&nbsp;
+  <a href="https://wendygreat.itch.io/starlore">itch.io page</a>
+  &nbsp;·&nbsp;
   <a href="https://abc123.ct.ws/starlore/">Mirror</a>
   &nbsp;·&nbsp;
-  <a href="https://wendy.is-great.net/?p=21">Dev log (中文)</a>
+  <a href="https://wendy.is-great.net/?p=24">Dev log (EN)</a>
 </p>
 
 <p align="center">
